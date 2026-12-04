@@ -1,10 +1,11 @@
-{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TemplateHaskell, FlexibleInstances, MultiParamTypeClasses, InstanceSigs #-}
 module Types where
 
-import Control.Lens (makeLenses, makePrisms)
+import Control.Lens (makeLenses, makePrisms, Field1(..), Field2(..), Lens')
 import Data.Map (Map)
 import Raylib.Types.Core (KeyboardKey, Vector2)
 import Raylib.Types.Core.Textures (Texture)
+import Linear (V2)
 
 data Player = Player {
   _ppos :: Vector2,
@@ -39,7 +40,7 @@ makeLenses ''LevelData
 data LoadData = LoadData {
   _ltiles :: [[Char]],
   _stpos :: (Int, Int)
-}
+} deriving Show
 makeLenses ''LoadData
 makePrisms ''LoadData
 
@@ -58,3 +59,22 @@ data Chlvl =
   Next
   | LevelsEnd
   | Continue
+
+newtype Cursor = Cursor (V2 Int) deriving Show
+makePrisms ''Cursor
+
+data Field = Field Cursor (Map (Int, Int) Char) deriving Show
+makeLenses ''Field
+instance Field1 Field Field Cursor Cursor where
+  _1 :: Lens' Field Cursor
+  _1 f (Field a b) = fmap (`Field` b) (f a)
+instance Field2 Field Field (Map (Int, Int) Char) (Map (Int, Int) Char) where
+  _2 :: Lens' Field (Map (Int, Int) Char)
+  _2 f (Field a b) = fmap (Field a) (f b)
+
+data Direction =
+  Up
+  | Down
+  | Left'
+  | Right'
+  deriving (Bounded, Enum)

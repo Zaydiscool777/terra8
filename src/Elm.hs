@@ -1,6 +1,4 @@
-{-# LANGUAGE BlockArguments #-}
-{-# LANGUAGE LexicalNegation #-}
-{-# LANGUAGE RecordWildCards #-}
+{-# LANGUAGE BlockArguments, LexicalNegation, RecordWildCards #-}
 
 module Elm (init', tick, tilClose) where
 
@@ -23,14 +21,14 @@ import Data.Maybe (fromMaybe)
 import Control.Monad ((>=>))
 import Data.List ((!?))
 
-init' :: IO Model
-init' = do
+startPersistent :: IO Persistent
+startPersistent = do
   let squaretexture l = loadImage >=> (\p -> imageResize p l l) >=> loadTextureFromImage
   img0 <- squaretexture (playerRad * 2) "./assets/ball.png"
   img1 <- squaretexture tilesLen "./assets/wall.png"
   img2 <- squaretexture tilesLen "./assets/portal.png"
   img3 <- squaretexture tilesLen "./assets/sportal.png"
-  return $ Main Persistent {
+  return $ Persistent {
     _ptex = img0,
     _etex = img0,
     _tiletex = M.fromList
@@ -39,6 +37,9 @@ init' = do
         ('3', img3)
       ]
   }
+
+init' :: IO Model
+init' = Main <$> startPersistent
 
 tick :: StateT Model IO ()
 tick = get >>= liftIO . (sub >=> view') >>= put
@@ -72,11 +73,13 @@ view' m = do
   beginDrawing
   w <- getScreenWidth
   h <- getScreenHeight
-  let wh = V2 (fromIntegral w) (fromIntegral h)
+  let wh = fromIntegral <$> V2 w h
   m' <- case m of
     Level (LevelData {..}) p -> do
       clearBackground rayWhite
-      beginMode2D (Camera2D (-(_player^.ppos)) ((/ -2) <$> wh) 0 1)
+      beginMode2D (Camera2D 
+        -(_player^.ppos) ((/ -2) <$> wh)
+        0 1)
       case tiles !? _lvlnum of
         Nothing -> return $ Main p
         Just _ -> do

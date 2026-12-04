@@ -1,24 +1,16 @@
+{-# LANGUAGE BlockArguments, LambdaCase, RankNTypes, LexicalNegation #-}
 module Utils where
 
-import Control.Monad (filterM, void)
+import Control.Monad
 import Control.Monad.State
-  ( MonadIO (liftIO),
-    MonadState (get),
-    MonadTrans (lift),
-    StateT (runStateT),
-  )
-import Data.Bifunctor (first)
+import Data.Bifunctor
 import Data_
-import Linear (V2 (V2))
-import Raylib.Core (isKeyDown, windowShouldClose, getKeyPressed)
+import Linear
+import Raylib.Core
 import Raylib.Types.Core
-  ( KeyboardKey (..),
-    Rectangle (Rectangle),
-    Vector2,
-  )
 import Types
-import Control.Applicative (Alternative (..))
-import Data.Maybe (fromMaybe)
+import Control.Applicative
+import Data.Maybe
 import Control.Lens
 
 -- untilM :: Monad m => (a -> Bool) -> m a -> m a from: utility-ht
@@ -42,6 +34,12 @@ untilM p m = loopUntil p (get >>= lift . m)
 untilM' :: (Monad m) => (a -> Bool) -> m a -> m ([a], a)
 untilM' p m = loopUntil p (lift m) ()
 
+tee :: Monad m => m a -> (a -> m b) -> m a
+tee x y = do
+  r <- x
+  y r
+  return r
+
 persistent :: Lens' Model Persistent
 persistent = lens g s
   where
@@ -52,8 +50,27 @@ persistent = lens g s
     s (Select _) p = Select p
     s (Main _) p = Main p
 
+enumPrism :: (Eq s, Bounded a, Enum a) => (a -> s) -> Prism' s a
+enumPrism inject = prism' inject (`lookup` table)
+  where
+    table = [(inject b, b) | b <- [minBound..maxBound]]
+
 _LevelData :: Traversal' Model LevelData
 _LevelData = _Level . _1
+
+_DirVec :: Prism' (V2 Int) Direction 
+_DirVec = enumPrism \case
+  Up -> V2 0 -1
+  Down -> V2 0 1
+  Left' -> V2 -1 0
+  Right' -> V2 1 0
+
+_DirKey :: Prism' KeyboardKey Direction 
+_DirKey = enumPrism \case
+  Up -> KeyUp
+  Down -> KeyDown
+  Left' -> KeyLeft
+  Right' -> KeyRight
 
 -- from: agda
 liftMaybe :: Alternative f => Maybe a -> f a

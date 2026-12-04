@@ -1,27 +1,19 @@
-hey there
+hello there
 > a platformer in haskell. learning that language rn
 --------------------------------------------------------------
-i supposed i was a little tired, but i still got some good features added.
-what i did this time was add enemies to the game. they, too, interact with
-gravity and the walls the player already interacts with, since i used the
-same function to modify both of their positions and velocities.
-however, in addition, they also have their own set of walls that they interact
-with, but not you. the most important consequence of this is
-that they don't fall off of levels, but it also means that there can now be
-safe zones around the player where enemies can't cross, and enemies
-can even look as if they're floating, by using the enemy walls as floors.
-of course, if you touch them, the level restarts, although there is something
-peculiar about that: currently, i am using `checkCollisionRecs` to check for
-enemy collision with the player, but it differs from the walls' `block` in that
-it doesn't account for velocity, and especially not having enough velocity for
-a player to pass through an enemy if they move towards eachother. it still
-works most of the time, but this is a thing for me to keep in mind for later.
+...
 
-Controls:
+Controls (main):
 - arrow keys to move
 - q to go to level menu
 - esc or use OS method to exit
 - r to reset (this was removed but is now added back!)
+
+Controls (editor):
+- arrow keys to move
+- 0 to delete a tile
+- 1-6 to place a tile of that character
+  - it makes more sense to those who know what they map to
 
 How to run: it's an elf executable, so on linux:
 - go to releases
@@ -31,6 +23,11 @@ How to run: it's an elf executable, so on linux:
 - `./[file]` the executable
 - Esc or close button to close
 note: that is a dash not a dot
+
+for the editor, I insist that you build from source.
+it is not made for users yet.
+- use `stack build terra:exe:edit-exe` when you have it.
+- it may show somewhere around `.stack-work/dist/.../.../build/edit-exe/edit-exe`
 
 ---
 

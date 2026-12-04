@@ -1,4 +1,4 @@
-module Pretest where
+module Pretest (main) where
 
 import Data_ (tiles)
 import Lib (ixtiles)
