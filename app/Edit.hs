@@ -1,19 +1,21 @@
 {-# LANGUAGE BlockArguments, RankNTypes, LexicalNegation, ViewPatterns #-}
 module Edit (main) where
 
-import Raylib.Types.Core
 import Utils
-import Raylib.Core
-import Linear
-import Control.Lens
 import Types
+import Data_ ( tilesLen )
+
+import Raylib.Core
+import Raylib.Core.Textures
+
+import Raylib.Types
+import Raylib.Util.Colors
+
+import Control.Lens
 import Control.Monad.State
 import qualified Data.Map as M
 import Data.Maybe (listToMaybe)
-import Raylib.Util.Colors
-import Raylib.Types
-import Data_
-import Raylib.Core.Textures
+import Linear
 
 tick :: StateT (Field, M.Map Char Texture) IO ()
 tick = do
@@ -40,6 +42,7 @@ tick = do
 isTile :: KeyboardKey -> Maybe Char
 isTile k = case k of
   KeyNull -> Nothing -- just in case
+  KeySpace -> Just ' '
   KeyZero -> Just ' '
   KeyOne -> Just '1'
   KeyTwo -> Just '2'

@@ -53,7 +53,7 @@ sub i = do
 
 upd :: Model -> Action -> Model
 upd m AStart = m & _LevelData.player.uvel .~ pure 0
-upd m (AKey KeyQ) = Select (m^.persistent)
+upd m (AKey KeyQ) = Select 0 (m^.persistent)
 upd m (AKey KeyUp) = -- this one is questionable. can i move this to move?
   m
     & _LevelData.player.air .~ True
@@ -87,12 +87,12 @@ view' m = do
           drawplayer (_player^.ppos) (p^.ptex)
           drawenems (map _epos _enemies) (p^.etex)
           return m
-    Select p -> do
+    Select i p -> do
       clearBackground lightGray
-      x <- drawgui wh
+      x <- drawgui wh i
       return case x of
-        Just x' -> Level (tolevel x') p
-        Nothing -> m
+        Left i' -> Select i' p
+        Right i' -> Level (tolevel i') p
     Main p -> do
       clearBackground blue
       x <- drawmain wh

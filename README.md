@@ -26,7 +26,7 @@ note: that is a dash not a dot
 
 for the editor, I insist that you build from source.
 it is not made for users yet.
-- use `stack build terra:exe:edit-exe` when you have it.
+- use `stack build edit-exe` when you have it.
 - it may show somewhere around `.stack-work/dist/.../.../build/edit-exe/edit-exe`
 
 ---

@@ -14,13 +14,13 @@ import Raylib.Types.Core (Rectangle (..), Vector2)
 import Raylib.Types.Core.Textures as Textures (Texture)
 
 import Raylib.Util.Colors (white, black, red)
-import Raylib.Util.GUI (guiButton)
+import Raylib.Util.GUI (guiButton, guiSpinner)
 
 import Control.Lens
   (Field1 (_1), Field2 (_2), Field3 (_3),
   (%~), (&), (.~), (^.), (^?!),
   itoList, traversed, ix)
-import Control.Monad (forM, forM_, msum)
+import Control.Monad (forM_)
 import qualified Data.Map as M
 import Data.Maybe (fromMaybe)
 import Linear (R1 (_x), R2 (_y), V2 (V2))
@@ -40,19 +40,21 @@ drawplayer v i = drawTextureV i (v - pure playerRad) white
 drawenems :: [Vector2] -> Texture -> IO ()
 drawenems v' i = forM_ v' \v -> drawTextureV i (v - pure enemRad) red
 
-drawgui :: Vector2 -> IO (Maybe Int)
-drawgui (V2 w h) = do
-  let m = length tiles
-  let ah = h / fromIntegral m
-  clicks <- forM [0..m - 1] \x -> do
-    clicked <- guiButton Rectangle {
-      rectangle'x = 0,
-      rectangle'y = fromIntegral x * ah,
-      rectangle'width = w,
-      rectangle'height = ah
-    } (Just (show (succ x)))
-    return if clicked then Just x else Nothing
-  return (msum clicks)
+drawgui :: Vector2 -> Int -> IO (Either Int Int)
+drawgui (V2 w h) s = do
+  (_, i) <- guiSpinner Rectangle {
+    rectangle'x = 0,
+    rectangle'y = 0,
+    rectangle'width = w,
+    rectangle'height = h / 2
+  } Nothing s 0 (pred (length load)) True
+  b <- guiButton Rectangle {
+    rectangle'x = 0,
+    rectangle'y = h / 2,
+    rectangle'width = w,
+    rectangle'height = h / 2
+  } (Just "enter")
+  return $ (if b then Right else Left) i
 
 drawmain :: Vector2 -> IO Bool
 drawmain (V2 w h) = do

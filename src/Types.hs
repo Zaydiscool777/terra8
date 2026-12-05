@@ -46,7 +46,7 @@ makePrisms ''LoadData
 
 data Model =
   Level LevelData Persistent
-  | Select Persistent
+  | Select Int Persistent
   | Main Persistent
 makePrisms ''Model
 

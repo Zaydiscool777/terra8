@@ -44,10 +44,10 @@ persistent :: Lens' Model Persistent
 persistent = lens g s
   where
     g (Level _ p) = p
-    g (Select p) = p
+    g (Select _ p) = p
     g (Main p) = p
     s (Level ld _) p = Level ld p
-    s (Select _) p = Select p
+    s (Select i _) p = Select i p
     s (Main _) p = Main p
 
 enumPrism :: (Eq s, Bounded a, Enum a) => (a -> s) -> Prism' s a
