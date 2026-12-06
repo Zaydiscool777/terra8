@@ -8,12 +8,11 @@ import Utils
 
 import Raylib.Core.Textures as Texture (drawTextureV)
 import Raylib.Core.Text (drawText, measureText)
-import Raylib.Core.Shapes (checkCollisionRecs)
 
 import Raylib.Types.Core (Rectangle (..), Vector2)
 import Raylib.Types.Core.Textures as Textures (Texture)
 
-import Raylib.Util.Colors (white, black, red)
+import Raylib.Util.Colors (white, black)
 import Raylib.Util.GUI (guiButton, guiSpinner)
 
 import Control.Lens
@@ -26,8 +25,6 @@ import Data.Maybe (fromMaybe)
 import Linear (R1 (_x), R2 (_y), V2 (V2))
 import Data.List ((!?))
 
--- draw
-
 -- thanks to https://discord.com/users/1276891525451743295
 drawtiles :: Int -> M.Map Char Texture -> IO ()
 drawtiles l i = forM_ (ixtiles l) \((r, c), i') -> case M.lookup i' i of
@@ -38,7 +35,10 @@ drawplayer :: Vector2 -> Texture -> IO ()
 drawplayer v i = drawTextureV i (v - pure playerRad) white
 
 drawenems :: [Vector2] -> Texture -> IO ()
-drawenems v' i = forM_ v' \v -> drawTextureV i (v - pure enemRad) red
+drawenems v' i = forM_ v' \v -> drawTextureV i (v - pure enemRad) white
+
+drawkeys :: [V2 Int] -> Texture -> IO ()
+drawkeys v' i = forM_ v' \v -> drawTextureV i (fromIntegral . (* tilesLen) <$> v) white
 
 drawgui :: Vector2 -> Int -> IO (Either Int Int)
 drawgui (V2 w h) s = do
@@ -67,7 +67,16 @@ drawmain (V2 w h) = do
     rectangle'height = h / 2
   } (Just "start")
 
--- misc
+inputted :: Model -> Model
+inputted m@(Level l@(LevelData {..}) p) =
+  case chlvl l of
+    Continue -> m & _LevelData %~ \l' -> l' &
+      (player %~ move _lvlnum)
+      . (enemies.traversed %~ updenem _lvlnum) . chkenems
+      . (keys %~ filter (not . chkkey (l'^.player)))
+    LevelsEnd -> Main p
+    Next -> Level (tolevel (succ _lvlnum)) p
+inputted m = m
 
 move :: Int -> Player -> Player
 move l Player {..} =
@@ -106,43 +115,49 @@ updenem l Enemy {..} =
     (p', v', _) = foldr block (_epos, t1, False) l'
     flips = (v'^._x) == 0 && _eflipt == 0
     v'' = _euvel & if flips then _x %~ negate else id
-    f = if flips then 5 else 0 `max` pred _eflipt 
-
-inputted :: Model -> Model
-inputted m@(Level (LevelData {..}) p) =
-  case chlvl (_player^.ppos) _lvlnum of
-    Continue -> m & _LevelData %~
-      (player %~ move _lvlnum)
-      . (enemies.traversed %~ updenem _lvlnum)
-      . chkenems
-    LevelsEnd -> Main p
-    Next -> Level (tolevel (succ _lvlnum)) p
-inputted m = m
-
-chlvl :: Vector2 -> Int -> Chlvl
-chlvl p l = if
-  | not $ any ((== '2') . snd) at_blocks -> Continue
-  | succ l >= length tiles -> LevelsEnd
-  | otherwise -> Next
-  where
-    at_blocks = [b | b@(x, _) <- ixtiles l, (fst . rectTo2V . intToRect) x == rounded p]
-
-tolevel :: Int -> LevelData
-tolevel l = restart l (startPos l) (startEnems l)
+    f = if flips then 5 else 0 `max` pred _eflipt
 
 chkenems :: LevelData -> LevelData
 chkenems l = if any (chkenem (l^.player)) (l^.enemies) then tolevel (l^.lvlnum) else l
-
 chkenem :: Player -> Enemy -> Bool
-chkenem p' e' = checkCollisionRecs p e -- this doesn't check for velocity. a true one would be like block
+chkenem p' e' = -- square collision
+  px + pr >= ex
+  && ex + er >= px
+  && py + pr >= ey
+  && ey + er >= py
   where
-    p = let V2 px py = p'^.ppos in Rectangle px py pr pr
-    e = let V2 ex ey = e'^.epos in Rectangle ex ey er er
+    V2 px py = (p'^.ppos) + (p'^.tvel)
+    V2 ex ey = e'^.epos
     (pr, er) = (playerRad, enemRad)
+
+chkkey :: Player -> V2 Int -> Bool
+chkkey p' e' =
+  px + pr >= ex
+  && ex + er >= px
+  && py + pr >= ey
+  && ey + er >= py
+  where
+    V2 px py = (p'^.ppos) + (p'^.tvel)
+    V2 ex ey = fromIntegral . (* tilesLen) <$> e'
+    (pr, er) = (playerRad, tilesLen)
+
+chlvl :: LevelData -> Chlvl
+chlvl l = if
+  | not $ null (l^.keys) -> Continue
+  | not $ any ((== '2') . snd) at_blocks -> Continue
+  | succ (l^.lvlnum) >= length tiles -> LevelsEnd
+  | otherwise -> Next
+  where
+    at_blocks = [b | b@(x, _) <- ixtiles (l^.lvlnum),
+      (fst . rectTo2V . intToRect) x == (rounded <$> (l^.player.ppos))]
+    rounded = (fromIntegral :: Int -> Float) . (* tilesLen) . (`div` tilesLen) . floor
+
+tolevel :: Int -> LevelData
+tolevel l = restart l (startPos l) (startEnems l) (startKeys l)
 
 startPos :: Int -> Vector2
 startPos l = (+ pure (tilesLen / 2)) . fst . rectTo2V . intToRect
-  $ (load^?!ix l.stpos) -- see comment on Data_.tiles
+  $ (load^?!ix l.stpos)
 
 startEnems :: Int -> [Enemy]
 startEnems l =
@@ -150,6 +165,9 @@ startEnems l =
   (ca, d) <- ixtiles l, d `elem` "46",
   let x = ((+ pure (tilesLen / 2)) . fst . rectTo2V . intToRect) ca,
   let hvel = if d == '6' then -5 else 5]
+
+startKeys :: Int -> [V2 Int]
+startKeys l = [V2 a b | ((a, b), c) <- ixtiles l, c == '7']
 
 ixtiles :: Int -> [((Int, Int), Char)]
 ixtiles l = [((c, a), d) |

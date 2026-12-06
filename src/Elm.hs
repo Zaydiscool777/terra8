@@ -8,29 +8,36 @@ import Types
 import Utils
 
 import Raylib.Core
-import Raylib.Types.Core (KeyboardKey (..))
 import Raylib.Util.Colors (lightGray, rayWhite, blue)
 import Raylib.Core.Textures (imageResize, loadImage, loadTextureFromImage)
-import Raylib.Types.Core.Camera (Camera2D (Camera2D))
+import Raylib.Types hiding (Model)
 
 import Linear (V2 (V2))
 import Control.Lens ((%~), (&), (.~), (^.), (^?))
 import Control.Monad.State (MonadIO (liftIO), MonadState (get, put), StateT)
 import qualified Data.Map as M
 import Data.Maybe (fromMaybe)
-import Control.Monad ((>=>))
 import Data.List ((!?))
+
+squaretex :: Int -> String -> (Image -> IO Image) -> IO Texture
+squaretex l s f =
+  loadImage ("./assets/" ++ s ++ ".png") >>= f >>=
+  (\p -> imageResize p l l) >>= loadTextureFromImage
 
 startPersistent :: IO Persistent
 startPersistent = do
-  let squaretexture l = loadImage >=> (\p -> imageResize p l l) >=> loadTextureFromImage
-  img0 <- squaretexture (playerRad * 2) "./assets/ball.png"
-  img1 <- squaretexture tilesLen "./assets/wall.png"
-  img2 <- squaretexture tilesLen "./assets/portal.png"
-  img3 <- squaretexture tilesLen "./assets/sportal.png"
+  let square' = squaretex tilesLen
+  let square = flip square' return
+  img0 <- squaretex (playerRad * 2) "ball" return
+  img1 <- square "wall"
+  img2 <- square "portal"
+  img3 <- square "sportal"
+  img4 <- squaretex (enemRad * 2) "enemy" return
+  img5 <- square "key"
   return $ Persistent {
     _ptex = img0,
-    _etex = img0,
+    _etex = img4,
+    _ktex = img5,
     _tiletex = M.fromList
       [ ('1', img1),
         ('2', img2),
@@ -42,7 +49,12 @@ init' :: IO Model
 init' = Main <$> startPersistent
 
 tick :: StateT Model IO ()
-tick = get >>= liftIO . (sub >=> view') >>= put
+tick = do
+  s <- get
+  s'' <- liftIO do
+    s' <- sub s
+    view' s'
+  put s''
 
 sub :: Model -> IO Model
 sub i = do
@@ -52,21 +64,26 @@ sub i = do
   return $ upd i2 AEnd
 
 upd :: Model -> Action -> Model
-upd m AStart = m & _LevelData.player.uvel .~ pure 0
-upd m (AKey KeyQ) = Select 0 (m^.persistent)
-upd m (AKey KeyUp) = -- this one is questionable. can i move this to move?
-  m
-    & _LevelData.player.air .~ True
-    & _LevelData.player.uvel %~ (+ V2 0 if fromMaybe False $ m^?_LevelData.player.air then 0 else -playerJump)
-upd m (AKey KeyDown) = m & _LevelData.player.uvel %~ (+ V2 0 playerVel)
-upd m (AKey KeyLeft) = m & _LevelData.player.uvel %~ (- V2 playerVel 0)
-upd m (AKey KeyRight) = m & _LevelData.player.uvel %~ (+ V2 playerVel 0)
-upd m (AKey KeyX) = Main (m ^. persistent)
-upd m (AKey KeyR) = case m^?_LevelData.lvlnum of -- maybe use review(#) to shorten?
+upd m AStart = m & lp.uvel .~ pure 0
+upd m (AKey KeyQ) = case m of
+  Level (LevelData {_lvlnum = l}) p -> Select l p -- ?
+  Select _ _ -> m
+  _ -> Select 0 (m^.persistent)
+upd m (AKey KeyUp) = m -- this one is questionable. can i move this to move?
+  & lp.air .~ True
+  & lp.uvel %~ (+ V2 0
+    if fromMaybe False $ m^?lp.air
+    then 0 else -playerJump)
+upd m (AKey KeyDown) = m & lp.uvel %~ (+ V2 0 playerVel)
+upd m (AKey KeyLeft) = m & lp.uvel %~ (- V2 playerVel 0)
+upd m (AKey KeyRight) = m & lp.uvel %~ (+ V2 playerVel 0)
+upd m (AKey KeyX) = Main (m^.persistent)
+upd m (AKey KeyR) = case m^?_LevelData.lvlnum of
   Nothing -> m
   Just x -> Level (tolevel x) (m^.persistent)
+upd m (AKey _) = m
 upd m AEnd = inputted m
-upd m _ = m
+-- upd m _ = m
 
 view' :: Model -> IO Model
 view' m = do
@@ -84,6 +101,7 @@ view' m = do
         Nothing -> return $ Main p
         Just _ -> do
           drawtiles _lvlnum (p^.tiletex)
+          drawkeys _keys (p^.ktex)
           drawplayer (_player^.ppos) (p^.ptex)
           drawenems (map _epos _enemies) (p^.etex)
           return m

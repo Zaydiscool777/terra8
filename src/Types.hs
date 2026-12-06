@@ -12,7 +12,7 @@ data Player = Player {
   _uvel :: Vector2,
   _tvel :: Vector2,
   _air :: Bool
-}
+} deriving Show
 makeLenses ''Player
 
 data Enemy = Enemy {
@@ -20,21 +20,23 @@ data Enemy = Enemy {
   _evel :: Vector2,
   _euvel :: Vector2,
   _eflipt :: Int
-}
+} deriving Show
 makeLenses ''Enemy
 
 data Persistent = Persistent { 
   _ptex :: Texture,
   _etex :: Texture,
+  _ktex :: Texture,
   _tiletex :: Map Char Texture
-}
+} deriving Show
 makeLenses ''Persistent
 
 data LevelData = LevelData {
   _player :: Player,
   _enemies :: [Enemy],
-  _lvlnum :: Int
-}
+  _lvlnum :: Int,
+  _keys :: [V2 Int]
+} deriving Show
 makeLenses ''LevelData
 
 data LoadData = LoadData {
@@ -47,7 +49,7 @@ makePrisms ''LoadData
 data Model =
   Level LevelData Persistent
   | Select Int Persistent
-  | Main Persistent
+  | Main Persistent deriving Show
 makePrisms ''Model
 
 data Action =
@@ -71,6 +73,12 @@ instance Field1 Field Field Cursor Cursor where
 instance Field2 Field Field (Map (Int, Int) Char) (Map (Int, Int) Char) where
   _2 :: Lens' Field (Map (Int, Int) Char)
   _2 f (Field a b) = fmap (Field a) (f b)
+
+data EdModel = EdModel {
+  _field :: Field,
+  _edttex :: Map Char Texture,
+  _ctex :: Texture}
+makeLenses ''EdModel
 
 data Direction =
   Up

@@ -58,6 +58,9 @@ enumPrism inject = prism' inject (`lookup` table)
 _LevelData :: Traversal' Model LevelData
 _LevelData = _Level . _1
 
+lp :: Traversal' Model Player
+lp = _LevelData . player
+
 _DirVec :: Prism' (V2 Int) Direction 
 _DirVec = enumPrism \case
   Up -> V2 0 -1
@@ -100,6 +103,3 @@ intToRect :: (Int, Int) -> Rectangle
 intToRect z =
   let (x', y') = (both %~ fromIntegral . (* tilesLen)) z
   in Rectangle x' y' tilesLen tilesLen
-
-rounded :: Vector2 -> Vector2
-rounded p = (fromIntegral :: Int -> Float) . (* tilesLen) . (`div` tilesLen) . floor <$> p

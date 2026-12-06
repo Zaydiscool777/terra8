@@ -47,13 +47,11 @@ load =
     _stpos = (10,0)
   }, LoadData {
     _ltiles = [
-      "              ",
-      "              ",
       "    3         ",
       "11  11  11   1",
       "  1  1  1  21 ",
       "   11  1 11   "],
-    _stpos = (4,2)
+    _stpos = (4,0)
   }, LoadData {
     _ltiles = [
       "       1      ",
@@ -96,8 +94,52 @@ load =
       "  1  31   ",
       "  11111   "],
     _stpos = (5,7)
-  }
-  ]
+  }, LoadData {
+    _ltiles = [
+      "23  7",
+      "11111"],
+    _stpos = (1,0)
+  }, LoadData {
+    _ltiles = [
+      "77777777",
+      "77777277",
+      "77377777",
+      "77777777",
+      "11111111"],
+    _stpos = (2,2)
+  }, LoadData {
+    _ltiles = [
+      "                    1                  ",
+      "13                  7                 2",
+      " 1                 11                 1"],
+    _stpos = (1,1)
+  }, LoadData {
+    _ltiles = [
+      "111111111111111  ",
+      "1              1 ",
+      "1  7  6     5  1 ",
+      " 11111111111   1 ",
+      "           1  1  ",
+      "  1 54   5 1   1 ",
+      "  1  1111  1   1 ",
+      "  1  1231   1  1 ",
+      "  1  1 11 61  1  ",
+      "  1  1     1   1 ",
+      "     1111111  1  ",
+      "  1            1 ",
+      "  14          1  ",
+      "  1111111111111  "],
+    _stpos = (7,7)
+  }, LoadData {
+    _ltiles = [
+      " 46     ",
+      "5  5 777",
+      " 5522771",
+      "   22 1 ",
+      "  3  1  ",
+      " 11111  "
+    ],
+    _stpos = (2,4)}]
 
 tiles :: [[[Char]]]
 tiles = load & traversed %~ view ltiles
@@ -113,8 +155,8 @@ keysint :: [Int]
 keysint = concat [[0, 4, 5, 24, 25, 32, 39, 59, 61, 96],
   [44..57], [65..93], [256..269], [280..284], [290..301], [320..336], [340..348]]
 
-restart :: Int -> Vector2 -> [Enemy] -> LevelData
-restart lvlnum_ ppos_ enemies_ = LevelData {
+restart :: Int -> Vector2 -> [Enemy] -> [V2 Int] -> LevelData
+restart lvlnum_ ppos_ enemies_ keys_ = LevelData {
   _player = Player {
     _ppos = ppos_,
     _uvel = V2 0 0,
@@ -122,12 +164,6 @@ restart lvlnum_ ppos_ enemies_ = LevelData {
     _air = True
   },
   _lvlnum = lvlnum_,
-  _enemies = enemies_
+  _enemies = enemies_,
+  _keys = keys_
 }
-
-restart' :: LevelData -> LevelData
-restart' l = l
-  & player %~
-    (tvel .~ V2 0 0)
-    . (uvel .~ V2 0 0)
-    . (air .~ True)
