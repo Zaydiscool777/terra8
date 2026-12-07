@@ -34,6 +34,7 @@ startPersistent = do
   img3 <- square "sportal"
   img4 <- squaretex (enemRad * 2) "enemy" return
   img5 <- square "key"
+  img6 <- square "chkpt"
   return $ Persistent {
     _ptex = img0,
     _etex = img4,
@@ -41,7 +42,8 @@ startPersistent = do
     _tiletex = M.fromList
       [ ('1', img1),
         ('2', img2),
-        ('3', img3)
+        ('3', img3),
+        ('8', img6)
       ]
   }
 

@@ -56,7 +56,7 @@ load =
     _ltiles = [
       "       1      ",
       "1 11111111211 ",
-      "1             ",
+      "1        8    ",
       "1        11111",
       "1      45 3   ",
       "11111111111111"],
@@ -165,5 +165,6 @@ restart lvlnum_ ppos_ enemies_ keys_ = LevelData {
   },
   _lvlnum = lvlnum_,
   _enemies = enemies_,
-  _keys = keys_
+  _keys = keys_,
+  _chkpt = ppos_
 }

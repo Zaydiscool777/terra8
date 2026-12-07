@@ -18,12 +18,12 @@ import Raylib.Util.GUI (guiButton, guiSpinner)
 import Control.Lens
   (Field1 (_1), Field2 (_2), Field3 (_3),
   (%~), (&), (.~), (^.), (^?!),
-  itoList, traversed, ix)
+  itoList, traversed, ix, view)
 import Control.Monad (forM_)
 import qualified Data.Map as M
 import Data.Maybe (fromMaybe)
 import Linear (R1 (_x), R2 (_y), V2 (V2))
-import Data.List ((!?))
+import Data.List ((!?), find)
 
 -- thanks to https://discord.com/users/1276891525451743295
 drawtiles :: Int -> M.Map Char Texture -> IO ()
@@ -72,8 +72,10 @@ inputted m@(Level l@(LevelData {..}) p) =
   case chlvl l of
     Continue -> m & _LevelData %~ \l' -> l' &
       (player %~ move _lvlnum)
-      . (enemies.traversed %~ updenem _lvlnum) . chkenems
-      . (keys %~ filter (not . chkkey (l'^.player)))
+      . (enemies.traversed %~ updenem _lvlnum) 
+      . (keys %~ filter
+        (not . chkpsq (l'^.player) tilesLen . fmap fromIntegral))
+      . chkenems . chkpts
     LevelsEnd -> Main p
     Next -> Level (tolevel (succ _lvlnum)) p
 inputted m = m
@@ -118,28 +120,32 @@ updenem l Enemy {..} =
     f = if flips then 5 else 0 `max` pred _eflipt
 
 chkenems :: LevelData -> LevelData
-chkenems l = if any (chkenem (l^.player)) (l^.enemies) then tolevel (l^.lvlnum) else l
-chkenem :: Player -> Enemy -> Bool
-chkenem p' e' = -- square collision
-  px + pr >= ex
-  && ex + er >= px
-  && py + pr >= ey
-  && ey + er >= py
-  where
-    V2 px py = (p'^.ppos) + (p'^.tvel)
-    V2 ex ey = e'^.epos
-    (pr, er) = (playerRad, enemRad)
+chkenems l =
+  if any (chkpsq (l^.player) (enemRad * 2) . view epos) (l^.enemies)
+    then killpl l else l
 
-chkkey :: Player -> V2 Int -> Bool
-chkkey p' e' =
+chkpts :: LevelData -> LevelData
+chkpts l = l & 
+  case find (chkpsq (l^.player) tilesLen)
+    [fromIntegral <$> V2 c a |
+    ((c, a), d) <- ixtiles (l^.lvlnum),
+    d == '8'] of
+      Nothing -> id
+      Just x -> chkpt .~ x
+
+killpl :: LevelData -> LevelData
+killpl l = l & player.ppos .~ (l^.chkpt)
+
+chkpsq :: Player -> Float -> Vector2 -> Bool
+chkpsq p' er e' =
   px + pr >= ex
   && ex + er >= px
   && py + pr >= ey
   && ey + er >= py
   where
     V2 px py = (p'^.ppos) + (p'^.tvel)
-    V2 ex ey = fromIntegral . (* tilesLen) <$> e'
-    (pr, er) = (playerRad, tilesLen)
+    V2 ex ey = (* er) <$> e'
+    pr = playerRad
 
 chlvl :: LevelData -> Chlvl
 chlvl l = if

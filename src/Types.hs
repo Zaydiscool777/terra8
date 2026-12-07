@@ -35,7 +35,8 @@ data LevelData = LevelData {
   _player :: Player,
   _enemies :: [Enemy],
   _lvlnum :: Int,
-  _keys :: [V2 Int]
+  _keys :: [V2 Int],
+  _chkpt :: Vector2
 } deriving Show
 makeLenses ''LevelData
 
